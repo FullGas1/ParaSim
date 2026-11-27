@@ -13,6 +13,8 @@ Ce dépôt réunit les travaux de recherche et de développement sur le largage 
 
 La démarche et les outils d'analyse du moteur restent en local, hors dépôt (`C:\Users\Moi\tools\analyse\`).
 
+Pour installer le tout sur un autre PC, suivez **[docs/ADAPTATIONS_AUTRE_PC.md](docs/ADAPTATIONS_AUTRE_PC.md)**. Les consignes pour Claude sont dans [CLAUDE.md](CLAUDE.md).
+
 ## Contenu
 
 - `rapport_parachutiste_DCS.md` : rapport technique complet (approches, analyse du moteur, tests T01 à T12, détection des mods, multijoueur).
