@@ -11,6 +11,8 @@ Ce dépôt réunit les travaux de recherche et de développement sur le largage 
 
 **Commencez par [SUITE_SESSION.md](SUITE_SESSION.md)** : décisions, état d'avancement, prochaines étapes et liste des fichiers.
 
+La démarche et les outils d'analyse du moteur restent en local, hors dépôt (`C:\Users\Moi\tools\analyse\`).
+
 ## Contenu
 
 - `rapport_parachutiste_DCS.md` : rapport technique complet (approches, analyse du moteur, tests T01 à T12, détection des mods, multijoueur).
