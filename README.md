@@ -24,8 +24,4 @@ La démarche et les outils d'analyse du moteur restent en local, hors dépôt (`
 - `outils/dcs-bridge/dcs-serve.example.yaml` : configuration de dcs-bridge (clé API à renseigner).
 - `memoire_claude/` : consignes permanentes retenues par Claude (français, pas de MIST, tests au-dessus de Batumi).
 
-## Non inclus (volontairement)
-
-- Les outils d'analyse du moteur, leurs résultats et les transcriptions de session : en local, hors dépôt.
-- Les exécutables de dcs-bridge : à retélécharger.
-- La clé API de dcs-bridge.
+Dépôt **privé**, qui sert uniquement à transférer le travail d'un PC à l'autre.

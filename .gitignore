@@ -3,4 +3,3 @@
 *.lib
 __pycache__/
 dcs-serve.yaml
-*.jsonl
