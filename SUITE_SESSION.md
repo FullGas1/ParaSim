@@ -33,15 +33,45 @@ Ce document permet de reprendre le travail sur un autre PC, avec Claude ou sans 
 | ParaSim en multijoueur | ⚠️ chaque client a besoin du mod. Le `wsType` est attribué dynamiquement : risque d'écart entre machines (un numéro fixe est possible) |
 | ParaSimNative V1 : unité au sol avec le bon pays et la bonne coalition, descente d'environ 4,3 à 4,5 m/s, atterrissage en environ 177 s depuis 800 m | ✅ validé en solo |
 | Mission `ParaSimNative_Test.miz` : 3 déclencheurs à 10, 20 et 30 s (rouge, bleu, neutre), menu F10, 2 TF-51D observateurs | ✅ validé en solo |
-| ParaSimNative en multijoueur : est-ce qu'un client **sans** le mod voit la descente et le soldat ? | ❓ **à tester par l'utilisateur** |
-| Visuel en descente de ParaSimNative | ❌ modèle « pilote éjecté » codé en dur dans le moteur ; pas de solution trouvée |
+| ParaSimNative en multijoueur : est-ce qu'un client **sans** le mod voit la descente et le soldat ? | ✅ testé le 29/11/2026 : le joueur voit bien les parachutistes générés (apparence « pilote ») |
+| Visuel en descente de ParaSimNative | 🔬 le modèle vient de l'objet-type (catégorie 10, `visual.parachute`) ; substitution Lua en test (T12, hypothèse H1) |
 | Liste des mods actifs depuis une mission (`net.dostring_in('gui', ...)` : `pluginsById`, `pluginsEnabled`…) | ✅ faisable (voir le rapport) |
 
 ## 4. Prochaines étapes possibles
 
-1. **Test multijoueur de ParaSimNative** (voir `ParaSimNative_V1/README.md`) : héberger `ParaSimNative_Test.miz` sur une machine avec le mod, puis connecter un client sans le mod.
-2. Selon le résultat, **choisir le mod retenu** (ParaSim ou ParaSimNative).
-3. ParaSimNative : stick de plusieurs parachutistes, vitesse de l'appareil virtuel, choix du type d'infanterie selon le pays.
+1. ~~Test multijoueur de ParaSimNative~~ : fait le 29/11/2026, le joueur voit les parachutistes. ParaSimNative est la **solution de niveau 1** (il requiert APIX, `FullGas1/DCS-API-Extension`).
+2. **Visuel « infanterie sous voile »**, livré avec APIX, qui serait alors à installer aussi chez les clients :
+   - H1 : modifier `visual.parachute` en Lua dans `db.Units.Cars` (état « gui »), en cours de mission → ❌ **échec** le 29/11/2026. Un JTAC jamais largué, passé de 19 à 261, et un Soldier M4 déjà largué, passé de 19 à 261, descendent tous deux en pilote F-15. Le moteur ne relit pas la base Lua. (Le test « RPG-16 » n'a pas pu être lu : la capture montrait le témoin.)
+   - H1' : faire la même modification au démarrage de DCS, par un mod (`outils/parasim_dev/visual_test_mod`, JTAC 19 → 261) → ⚠️ **test invalide** le 29/11/2026 : l'environnement des mods n'a pas de `pcall`, et le mod a planté avant de modifier quoi que ce soit. H1' est refait dans `ParaSimMod/entry.lua` ;
+   - H2 : déclarer un objet-type de catégorie 10, avec un index fixe et un modèle d'infanterie ;
+   - C'' natif : corriger `desc+0x68` en mémoire → ✅ **validé** le 29/11/2026 avec la DLL de test `outils/parasim_dev/native_parachute/paratest.dll`. La lecture donne 19 pour JTAC (décalages `woCar+0x2c8` puis `+0x68` confirmés) ; après écriture de 261, un nouveau JTAC descend en pilote WWII. Le descripteur est commun au type, sur la machine locale, jusqu'au redémarrage de DCS.
+   - H2 par `declare_loadout` (`ParaSimMod`, `wsType` {1,3,35,30001}) → ❌ aucun objet-type (10, 30001) créé. La catégorie 10 ne contient que les index 1 à 59 et 255 à 368. L'environnement des mods n'a ni `pcall` ni `print`.
+   - H3 : `viObjectShape::SetModelByName('PARA_T10')` (edObjects.dll, exporté) juste après `initAirDropCar` → ✅ le modèle du mod s'affiche en descente, mais couché (construit pour une arme, dans l'axe X) et sans la voile standard.
+   - **Modèle de référence** (valeur 19) : `Bazar/World/Shapes/pilot_f15_00.edm` = pilote, voile et suspentes réunis, Y vers le haut. Séquence de parachutage sur l'**argument 3** : 0 debout, ≈0,12 extraction, ≈0,22 à 0,3 voile ouverte et pilote suspendu (le moteur pose 0,261), ≈0,39 atterrissage, ≈0,74 voile qui retombe, 1 debout. Autres arguments : 0, 5 (marche), 6 (course), 8 (mort), 10 (tête masquée ?). `pilot_parashut.edm` est l'équivalent sur l'argument 0 ; `parachute_animation.edm` contient la voile seule (argument 3) ; `pilot_f15_parachute.edm` est la voile abandonnée au sol à l'atterrissage.
+   - Cahier des charges du fantassin : un seul `.edm`, Y vers le haut, soldat et voile intégrés, séquence sur l'argument 3 calquée sur `pilot_f15_00` (au minimum : voile ouverte et soldat suspendu entre 0,2 et 0,35).
+   - H4 : `ParaSimMod` 0.2.0 (`Shapes/FG_paratrooper.edm`, `Textures/FG_paratrooper.zip`, voile texturée par `pilot_f15_parachute`) et `SetModelByName('FG_paratrooper')` juste après `initAirDropCar` → ✅ **validé en solo** le 29/11/2026 : fantassin armé, debout sous la voile blanche, orange et verte, ouverte, animation correcte en descente.
+   - Suite : (1) vérifier l'atterrissage (animation de contact, puis retour au modèle de l'unité) ; (2) intégrer `setmodel` à l'API de largage (APIX ou ParaSimNative) ; (3) en multijoueur, appliquer le modèle chez chaque client qui a le mod, puisque l'appel ne vaut que sur la machine qui le fait ; (4) intégrer ParaSimMod à APIX.
+3. **Enrichir ParaSimNative** : larguer un stick de plusieurs parachutistes, régler la vitesse de l'appareil virtuel, choisir le type d'infanterie selon le pays.
+   - Objectif (consigne du 29/11/2026) : simuler un parachutage **depuis un appareil**, avion ou hélicoptère. L'appel accepte un paramètre facultatif `transporterObjectName`. S'il est fourni, la position, l'altitude et la vitesse de largage sont lues sur cet appareil.
+   - Sans `transporterObjectName`, un appareil virtuel **par défaut** fixe l'altitude et la vitesse de largage. Le largage reste sans porteur réel ; les tests continuent sans appareil, au-dessus de Batumi.
+   - L'API `APIX.Paradrop.drop` d'APIX a la même signature que `ParaSimNative.drop` : choisir où faire évoluer le code.
+   - **Réglage par défaut du stick**, validé par l'utilisateur le 29/11/2026 (test H11, `outils/parasim_dev/tests/t13_stick_realiste.lua`) :
+
+     | Paramètre | Valeur par défaut |
+     |---|---|
+     | Hauteur de largage | 400 m sol, ±8 m par parachutiste |
+     | Vitesse de l'appareil virtuel | 60 m/s (≈ 117 kt) |
+     | Vitesse de sortie dans l'axe | 60 ±5 m/s par parachutiste |
+     | Vitesse verticale de sortie | 0 à -3 m/s |
+     | Portes | deux, en alternance gauche / droite |
+     | Écart latéral | 3 à 8 m de l'axe, impulsion de 1 à 2 m/s vers l'extérieur |
+     | Intervalle entre sorties | 0,55 à 1,0 s, tiré à chaque sortie (rythme irrégulier) |
+     | Axe de test | piste 31 de Batumi (`getRunways()[1]`, cap vrai = `-course`), stick centré sur le milieu de la piste |
+     | Modèle | `FG_paratrooper` (ParaSimMod) |
+
+     Les sorties d'un stick restent programmées après l'appel : il faut pouvoir les annuler (`timer.removeFunction`) avant d'effacer ou d'interrompre un stick. `math.randomseed` n'existe pas dans le Lua des missions DCS.
+   - **À FAIRE : intégrer dans l'API de largage** (`APIX.Paradrop`) : le stick par défaut ci-dessus, `transporterObjectName` (position, altitude et vitesse lues sur l'appareil, appareil virtuel par défaut sinon), le changement de modèle `SetModelByName('FG_paratrooper')` après `initAirDropCar` (fonction `setmodel` de `paratest.cpp`), l'annulation des sorties en attente, et l'intégration de ParaSimMod (modèle et textures) dans APIX.
+   - Client du pont VEAF installé sur ce PC : `outils/parasim_dev/dcs_exec_veaf.py`. Il lit la clé dans `CTLD\dcs-client.yaml` sans l'afficher.
 4. Si ParaSim est retenu : fixer un `wsType` numérique identique sur toutes les machines.
 5. Éventuellement, un complément visuel facultatif côté client pour remplacer le modèle « pilote ».
 6. Intégration CTLD : uniquement après échange avec l'utilisateur et via grill → PRD → issue.
