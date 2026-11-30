@@ -15,6 +15,7 @@ Ce dépôt contient le **code source** de **ParaSimNative**, un mod DCS World qu
 | `src/missions/` | script de démonstration et mission modèle |
 | `examples/` | exemple de script appelant (embarquement, largage, regroupement, contrôle) |
 | `dist/` | README livrés dans le paquet |
+| `docs/INTEGRATION.md` | contrat d'intégration pour les scripts appelants (CTLD, autres frameworks), en anglais |
 | `tools/package.ps1` | construit `paranative.dll` et le zip de distribution |
 | `tools/check_no_decompilation.ps1` | échoue si un fichier suivi contient une sortie de décompilation |
 | `.github/workflows/build.yml` | CI |

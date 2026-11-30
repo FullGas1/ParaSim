@@ -9,7 +9,7 @@
 - **No MIST**: test missions and mods use the native DCS API only.
 - **All test drops happen over Batumi** (Caucasus map).
 - **Carrier**: the engine drop itself has no carrier (`carrierId = 0`). Since 2026-11-30, the shipped API always drops from an aircraft (AI or player), which only provides position, heading and speed. Drops without an aircraft (virtual aircraft) exist only in the local test tools.
-- What happens to the soldiers on the ground after landing is up to the calling script (CTLD already does it), not the mod.
+- **Ground**: since 0.3 (CTLD contract, 2026-11-30), in original group mode ParaSim simulates the whole drop as if the original group always existed: final unit names during the descent, group rebuilt under its name with each unit at its own landing point, then a signal (callback and DCS event). ParaSim gives the rebuilt group no route and no task: orders after landing are up to the calling script. The contract is `docs/INTEGRATION.md`.
 - **CTLD**: any CTLD work goes through the grill → PRD → issue workflow, and is discussed with the user **before** starting.
 - Dev tools stay installed in DCS until the user asks to remove them: `Scripts\Hooks\DcsBridge_hook.lua` and `Scripts\dcs-bridge.lua` (dcs-bridge).
 

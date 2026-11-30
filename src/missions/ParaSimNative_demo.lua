@@ -1,14 +1,17 @@
 --[[
-ParaSimNative 0.2: demo script (embedded in ParaSimNative_Test.miz)
+ParaSimNative 0.3: demo script (embedded in ParaSimNative_Test.miz)
 
 Each coalition flies an AI aircraft along Batumi runway 31 (400 m AGL, 70 m/s); approaching the middle of
-the runway, it drops its group of 10 paratroopers (ParaSimNative.dropGroup):
+the runway, it drops a group of 10 paratroopers in ORIGINAL GROUP mode (ParaSimNative.dropGroup with a group
+name): the group is rebuilt under its name on the ground, each unit at its own landing point.
   blue    : C-130   (USA),             10 x 'Soldier M4'          on the axis
   red     : An-26B  (Russia),          10 x 'Paratrooper RPG-16'  300 m left of the axis
   neutral : C-130   (first neutral),   10 x 'Soldier M4'          300 m right of the axis
 All descend under DCS's stock F-15 pilot model. The aircraft are removed 90 s after the drop.
-Triggered at 10, 20 and 30 s; F10 menu "ParaSimNative": restart, drop from your own aircraft, remove all.
-Requires the ParaSimNative mod on the machine running the mission (server).
+Triggered at 10, 20 and 30 s; F10 menu "ParaSimNative": restart, remove all.
+F10 menu "ParaSimNative - my aircraft": drop a mixed group (2 Soldier M4, Soldier M249, Soldier RPG, JTAC,
+2B11 mortar and its crew member placed beside it) from your own aircraft.
+Requires the ParaSimNative mod (0.3 or later) on the machine running the mission (server).
 ]]
 
 ParaSimNativeDemo = { drops = {} }
@@ -28,30 +31,53 @@ local SIDES = {
   red     = { label = 'red',     aircraft = 'An-26B', country = function() return country.id.RUSSIA end, offset = -300 },
   neutral = { label = 'neutral', aircraft = 'C-130',  country = neutralCountry,                           offset = 300 },
 }
-local seq = 0
+local seq, dropSeq = 0, 0
 
-local function startDrop(transporterName, label)
-  local d, err = ParaSimNative.dropGroup(transporterName, { count = COUNT }, {
-    onGroupLanded = function(landed, n)
-      local down = 0
-      for i = 1, n do if landed[i] then down = down + 1 end end
-      msg(string.format('%s group: %d paratroopers on the ground', label, down))
+local MIXED = { 'Soldier M4', 'Soldier M4', 'Soldier M249', 'Soldier RPG', 'JTAC', '2B11 mortar' }
+
+local function available()
+  if not (ParaSimNative and ParaSimNative.ready and ParaSimNative.version >= '0.3') then
+    return false, 'ParaSimNative 0.3 mod missing on this machine'
+  end
+  return ParaSimNative.ready()
+end
+
+-- units: list of types; withCrew: adds a crew member beside each mortar
+local function startDrop(transporterName, label, types, withCrew)
+  dropSeq = dropSeq + 1
+  local gName = string.format('Para_%s_%d', label, dropSeq)
+  local units = {}
+  for _, t in ipairs(types) do
+    units[#units + 1] = { type = t, name = string.format('%s_%d', gName, #units + 1) }
+    if withCrew and t == '2B11 mortar' then
+      units[#units + 1] = { type = 'Soldier M4', name = string.format('%s_%d', gName, #units + 1), besidePrevious = true }
+    end
+  end
+  local d, err = ParaSimNative.dropGroup(transporterName, { name = gName, units = units }, {
+    onGroupLanded = function(r)
+      msg(string.format('%s: group %s rebuilt with %d units (landed %d, lost %d, refused %d) in %.0f s',
+        label, r.groupName, #r.units, r.landed, r.lost, r.refused, r.duration), 20)
     end,
   })
   if not d then msg(label .. ' drop refused: ' .. tostring(err), 20) return end
   table.insert(ParaSimNativeDemo.drops, d)
-  msg(string.format('%s drop: %d paratroopers from %s', label, COUNT, transporterName))
+  msg(string.format('%s drop: group %s (%d units) from %s', label, gName, #units, transporterName))
   return d
 end
+
+-- other scripts can listen to the signal as a DCS event
+world.addEventHandler({ onEvent = function(_, e)
+  if ParaSimNative and e.id == ParaSimNative.EVENT_GROUP_LANDED then
+    env.info(string.format('[ParaSimNativeDemo] event: group %s down, %d units', e.groupName, #e.units))
+  end
+end })
 
 -- AI aircraft along runway 31, drop when approaching the middle of the runway
 function ParaSimNativeDemo.drop(side)
   local s = SIDES[side]
   if not s then msg('unknown coalition: ' .. tostring(side)) return end
-  if not (ParaSimNative and ParaSimNative.dropGroup) then
-    msg('ParaSimNative 0.2 mod missing on this machine: ' .. s.label .. ' drop not possible', 20)
-    return
-  end
+  local ok, why = available()
+  if not ok then msg(s.label .. ' drop not possible: ' .. tostring(why), 20) return end
   local cid = s.country()
   if not cid then msg('no ' .. s.label .. ' country in the mission') return end
   local rw = Airbase.getByName('Batumi'):getRunways()[1]
@@ -81,7 +107,9 @@ function ParaSimNativeDemo.drop(side)
     local p = u:getPoint()
     local along = (p.x - cx) * dx + (p.z - cz) * dz
     if along > -250 then
-      startDrop(uName, s.label)
+      local types = {}
+      for i = 1, COUNT do types[i] = ParaSimNative.defaultType(cid) end
+      startDrop(uName, s.label, types)
       timer.scheduleFunction(function() local g = Group.getByName(gName) if g then g:destroy() end end, nil, t + 90)
       return nil
     end
@@ -97,15 +125,16 @@ end
 
 -- drop from the player's aircraft (F10 menu of the player's group)
 function ParaSimNativeDemo.dropFromPlayer(unitName)
-  if not (ParaSimNative and ParaSimNative.dropGroup) then msg('ParaSimNative 0.2 mod missing', 20) return end
-  startDrop(unitName, 'player')
+  local ok, why = available()
+  if not ok then msg('drop not possible: ' .. tostring(why), 20) return end
+  startDrop(unitName, 'player', MIXED, true)
 end
 
 function ParaSimNativeDemo.clear()
   local n = 0
-  for _, d in ipairs(ParaSimNativeDemo.drops) do n = n + #d.units d:destroy() end
+  for _, d in ipairs(ParaSimNativeDemo.drops) do d:destroy() n = n + 1 end
   ParaSimNativeDemo.drops = {}
-  msg(n .. ' paratroopers removed')
+  msg(n .. ' drops removed')
 end
 
 -- F10 menu
@@ -119,7 +148,7 @@ for _, gName in ipairs({ 'Observer', 'Observer MP' }) do
   local g = Group.getByName(gName)
   if g then
     local sub = missionCommands.addSubMenuForGroup(g:getID(), 'ParaSimNative - my aircraft')
-    missionCommands.addCommandForGroup(g:getID(), 'Drop 10 paratroopers from my aircraft', sub,
+    missionCommands.addCommandForGroup(g:getID(), 'Drop a mixed group from my aircraft', sub,
       ParaSimNativeDemo.dropFromPlayer, gName .. '-1')
   end
 end

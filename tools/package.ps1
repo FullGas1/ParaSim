@@ -6,7 +6,7 @@
 # Usage: powershell -ExecutionPolicy Bypass -File tools\package.ps1 [-Label rc.12] [-OutDir build]
 # The product version is read from src/mod/Mods/tech/ParaSimNative/Scripts/ParaSimNative.lua.
 param(
-    [string]$Label = '',          # optional suffix, e.g. "rc.12" -> ParaSimNative-0.2.0-rc.12.zip
+    [string]$Label = '',          # optional suffix, e.g. "rc.12" -> ParaSimNative-0.3.0-rc.12.zip
     [string]$OutDir = 'build'
 )
 $ErrorActionPreference = 'Stop'

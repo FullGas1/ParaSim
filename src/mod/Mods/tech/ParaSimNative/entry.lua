@@ -7,7 +7,7 @@ declare_plugin("ParaSimNative", {
     state            = "installed",
     developerName    = _("ParaSim"),
     load_immediately = true,
-    version          = "0.2.0",
+    version          = "0.3.0",
     dirName          = current_mod_path,
     shortName        = "ParaSimNative",
     displayName      = "ParaSimNative",

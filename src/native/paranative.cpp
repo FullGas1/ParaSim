@@ -12,6 +12,7 @@
 //   local pn = require('paranative')
 //   pn.probe(unitId)                          -> true|false, message (no side effect)
 //   pn.airdrop(unitId, x,y,z, vx,vy,vz)       -> true|false, message
+//   pn.ready()                                -> true|false, message (engine symbols found?)
 // wPosition3<float>: 4 rows of 16 bytes (x axis, y axis, z axis, position at +0x30).
 
 #include <windows.h>
@@ -132,9 +133,16 @@ static int l_airdrop(lua_State* L) {
     return 2;
 }
 
-static int l_version(lua_State* L) { p_lua_pushstring(L, "paranative 0.2 (woCar::initAirDropCar)"); return 1; }
+// are the engine symbols available? (no unit needed, no side effect)
+static int l_ready(lua_State* L) {
+    if (const char* e = resolve()) return fail(L, e);
+    p_lua_pushboolean(L, 1); p_lua_pushstring(L, "engine symbols found");
+    return 2;
+}
 
-static const luaL_Reg funcs[] = { { "probe", l_probe }, { "airdrop", l_airdrop }, { "version", l_version }, { nullptr, nullptr } };
+static int l_version(lua_State* L) { p_lua_pushstring(L, "paranative 0.3 (woCar::initAirDropCar)"); return 1; }
+
+static const luaL_Reg funcs[] = { { "probe", l_probe }, { "airdrop", l_airdrop }, { "ready", l_ready }, { "version", l_version }, { nullptr, nullptr } };
 
 extern "C" __declspec(dllexport) int luaopen_paranative(lua_State* L) {
     if (!load_lua_api()) return 0;

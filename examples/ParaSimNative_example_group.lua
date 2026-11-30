@@ -1,14 +1,14 @@
 --[[
-ParaSimNative 0.2: EXAMPLE calling script (adapt it, or use CTLD, which already has its own troop manifest)
+ParaSimNative 0.3: EXAMPLE calling script (adapt it, or use CTLD, which has its own troop manifest)
 
 What this script does, the CTLD way:
   1. boarding: an infantry group on the ground is stored in an aircraft's manifest, then removed from the ground;
      an aircraft can carry several groups;
-  2. drop of ONE specific group of the manifest, through ParaSimNative.dropGroup (random offsets at each jump);
-  3. regrouping: once the whole group is down, the paratroopers are replaced by the original group
-     (same name, same unit types, same unit names), each unit at ITS OWN landing point;
-     the group then moves to the destination given at drop time;
-  4. check: the regrouped group is compared with the boarded group.
+  2. drop of ONE specific group of the manifest, through ParaSimNative.dropGroup in ORIGINAL GROUP mode:
+     ParaSimNative rebuilds the group under its original name, unit types and unit names, each unit at its own
+     landing point, without route;
+  3. after the signal: the calling script gives the route to the destination (ParaSimNative never does);
+  4. check: the rebuilt group is compared with the boarded group.
 
 Usage (DO SCRIPT trigger, after this file has been loaded):
   ParaSimExample.embark('C-130 #1', 'Para_Group_1')
@@ -24,11 +24,19 @@ ParaSimExample = ParaSimExample or { manifest = {} }   -- manifest[aircraft][gro
 
 local function msg(text, d) trigger.action.outText('[Example] ' .. text, d or 15) env.info('[ParaSimExample] ' .. text) end
 
+-- ParaSimNative present, 0.3 or later, and ready?
+local function paraSimUsable()
+  if not (ParaSimNative and ParaSimNative.ready and ParaSimNative.dropGroup) then return false, 'ParaSimNative mod missing' end
+  local major, minor = tostring(ParaSimNative.version):match('^(%d+)%.(%d+)')
+  if not major or tonumber(major) * 1000 + tonumber(minor) < 3 then return false, 'ParaSimNative 0.3 or later required' end
+  return ParaSimNative.ready()
+end
+
 -- 1) boarding: stores the group in the aircraft's manifest, then removes it from the ground
 function ParaSimExample.embark(transporterName, groupName)
   local g = Group.getByName(groupName)
   if not g or not g:isExist() then return false, 'group not found: ' .. tostring(groupName) end
-  local desc = { groupName = groupName, countryId = nil, units = {} }
+  local desc = { name = groupName, countryId = nil, units = {} }
   for i, u in ipairs(g:getUnits()) do
     desc.countryId = desc.countryId or u:getCountry()
     desc.units[i] = { type = u:getTypeName(), name = u:getName(), skill = 'Average' }
@@ -41,34 +49,10 @@ function ParaSimExample.embark(transporterName, groupName)
   return true
 end
 
--- 3) regrouping: the original group, each unit at its landing point, route to the destination
-local function regroup(desc, landed, dest, speedKmh, action)
-  local units, lead = {}, nil
-  for i, u in ipairs(desc.units) do
-    local info = landed[i]
-    if info then
-      local gp = Group.getByName(info.groupName)
-      if gp then gp:destroy() end                 -- removes the paratrooper
-      lead = lead or info.point
-      local hdg = 0
-      if dest then hdg = math.atan2(dest.z - info.point.z, dest.x - info.point.x) end
-      units[#units + 1] = { type = u.type, name = u.name, skill = u.skill or 'Average',
-                            x = info.point.x, y = info.point.z, heading = hdg }
-    end
-  end
-  if not lead then return false end
-  local points = { { x = lead.x, y = lead.z, type = 'Turning Point', action = action, speed = speedKmh / 3.6 } }
-  if dest then
-    points[2] = { x = dest.x, y = dest.z, type = 'Turning Point', action = action, speed = speedKmh / 3.6 }
-  end
-  return pcall(coalition.addGroup, desc.countryId, Group.Category.GROUND,
-    { name = desc.groupName, task = 'Ground Nothing', route = { points = points }, units = units })
-end
-
--- 4) check: does the regrouped group match the boarded group?
+-- 4) check: does the rebuilt group match the boarded group?
 function ParaSimExample.verify(desc)
-  local g = Group.getByName(desc.groupName)
-  if not g then return false, 'group ' .. desc.groupName .. ' missing' end
+  local g = Group.getByName(desc.name)
+  if not g then return false, 'group ' .. desc.name .. ' missing' end
   local errors, byName = {}, {}
   for _, u in ipairs(g:getUnits()) do byName[u:getName()] = u end
   if #g:getUnits() ~= #desc.units then
@@ -80,14 +64,26 @@ function ParaSimExample.verify(desc)
     elseif u:getTypeName() ~= d.type then errors[#errors + 1] = d.name .. ': ' .. u:getTypeName() .. ' instead of ' .. d.type
     elseif u:getCountry() ~= desc.countryId then errors[#errors + 1] = d.name .. ': country ' .. u:getCountry() end
   end
-  if #errors == 0 then return true, string.format('group %s matches (%d units)', desc.groupName, #desc.units) end
-  return false, 'group ' .. desc.groupName .. ' does NOT match: ' .. table.concat(errors, '; ')
+  if #errors == 0 then return true, string.format('group %s matches (%d units)', desc.name, #desc.units) end
+  return false, 'group ' .. desc.name .. ' does NOT match: ' .. table.concat(errors, '; ')
+end
+
+-- 3) route from the group leader's position to the destination
+local function sendTo(group, dest, speedKmh, action)
+  local lead = group:getUnit(1)
+  if not (lead and dest) then return end
+  local p = lead:getPoint()
+  group:getController():setTask({ id = 'Mission', params = { route = { points = {
+    { x = p.x, y = p.z, type = 'Turning Point', action = action, speed = speedKmh / 3.6 },
+    { x = dest.x, y = dest.z, type = 'Turning Point', action = action, speed = speedKmh / 3.6 },
+  } } } })
 end
 
 -- 2) drop of a specific group of the manifest
 function ParaSimExample.dropFromManifest(transporterName, groupName, opts)
   opts = opts or {}
-  if not (ParaSimNative and ParaSimNative.dropGroup) then return nil, 'ParaSimNative mod missing' end
+  local usable, why = paraSimUsable()
+  if not usable then return nil, why end            -- the caller falls back to its own unload here
   local m = ParaSimExample.manifest[transporterName]
   local desc = m and m[groupName]
   if not desc then return nil, groupName .. ' is not on board ' .. tostring(transporterName) end
@@ -99,17 +95,22 @@ function ParaSimExample.dropFromManifest(transporterName, groupName, opts)
   end
   local speedKmh, action = opts.speed or 5, opts.action or 'Off Road'
 
-  local drop, err = ParaSimNative.dropGroup(transporterName, { countryId = desc.countryId, units = desc.units }, {
-    onGroupLanded = function(landed, n)
-      local ok = regroup(desc, landed, dest, speedKmh, action)
-      local good, report = false, 'regrouping failed'
-      if ok then good, report = ParaSimExample.verify(desc) end
+  local drop, err = ParaSimNative.dropGroup(transporterName, desc, {
+    onGroupLanded = function(result)
+      local good, report = false, string.format('group %s: no unit landed', groupName)
+      if result.group then
+        sendTo(result.group, dest, speedKmh, action)
+        good, report = ParaSimExample.verify(desc)
+        if result.lost + result.refused > 0 then
+          report = string.format('%s (lost %d, refused %d)', report, result.lost, result.refused)
+        end
+      end
       msg(report, 30)
       if opts.onRegrouped then pcall(opts.onRegrouped, groupName, good, report) end
     end,
   })
-  if not drop then return nil, err end
-  m[groupName] = nil                              -- the group has left the aircraft
-  msg(string.format('dropping %s from %s (%d paratroopers)', groupName, transporterName, #desc.units))
+  if not drop then return nil, err end              -- nothing was dropped: the group is still on board
+  m[groupName] = nil                                -- the group has left the aircraft
+  msg(string.format('dropping %s from %s (%d units)', groupName, transporterName, #desc.units))
   return drop
 end
