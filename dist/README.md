@@ -1,5 +1,7 @@
 # ParaSimNative — native paratrooper drops for DCS World
 
+*Version française : [README_fr.md](README_fr.md).*
+
 ParaSimNative drops **groups of real DCS infantry units by parachute from an aircraft** (AI or player), using only DCS's own built-in paradrop mechanism (the exported engine function `woCar::initAirDropCar`):
 
 - the canopy opens at once; descent is about 4.3 m/s with wind drift;
@@ -26,8 +28,8 @@ Copy the **contents** of this package into your DCS Saved Games folder, `C:\User
 Then **restart DCS**. After loading a mission, `Saved Games\DCS...\Logs\dcs.log` must contain:
 
 ```
-ParaSimNative (Main): module natif (état gui) : true OK paranative 0.1 ...
-SCRIPTING (Main): [ParaSimNative] API de mission chargée, version 0.2.0
+ParaSimNative (Main): native module (gui state): true OK paranative 0.2 ...
+SCRIPTING (Main): [ParaSimNative] mission API loaded, version 0.2.0
 ```
 
 **Uninstall**: delete `Mods\tech\ParaSimNative` and `Scripts\Hooks\ParaSimNative_hook.lua`.
@@ -79,22 +81,20 @@ For canopy carriers, `onGroupLanded` gives the original type and the landing poi
 ## Full example: boarding, drop, regrouping (`Examples/ParaSimNative_example_group.lua`)
 
 A calling script that works like CTLD:
-1. `ParaSimExemple.embark('C-130 #1', 'Groupe_Para_1')` stores a ground group in the aircraft's manifest and removes it from the ground. An aircraft can carry several groups.
-2. `ParaSimExemple.dropFromManifest('C-130 #1', 'Groupe_Para_1', { destination = { x = ..., z = ... } })` drops that specific group. Options: `destinationZone = 'zone name'`, `speed` (km/h, default 5), `action` (`'Off Road'` by default).
+1. `ParaSimExample.embark('C-130 #1', 'Para_Group_1')` stores a ground group in the aircraft's manifest and removes it from the ground. An aircraft can carry several groups.
+2. `ParaSimExample.dropFromManifest('C-130 #1', 'Para_Group_1', { destination = { x = ..., z = ... } })` drops that specific group. Options: `destinationZone = 'zone name'`, `speed` (km/h, default 5), `action` (`'Off Road'` by default).
 3. When the whole group is down, the original group is respawned (same name, unit types and unit names), **each unit at its own landing point**, with a route to the destination.
 4. The respawned group is checked against the boarded group.
 
-Comments in the example are in French.
 
 ## Demo mission `ParaSimNative_Test.miz`
 
 - At 10, 20 and 30 s, one AI aircraft per coalition flies along Batumi runway 31 at 400 m AGL and drops 10 paratroopers over the runway: a blue C-130 on the axis, a red An-26B 300 m left, and a neutral C-130 300 m right.
 - F10 menu "ParaSimNative": restart the AI drops, or remove all paratroopers.
-- F10 menu "ParaSimNative - mon appareil" (TF-51D "Observateur" / "Observateur MP"): drop 10 paratroopers from your own aircraft.
+- F10 menu "ParaSimNative - my aircraft" (TF-51D "Observer" / "Observer MP"): drop 10 paratroopers from your own aircraft.
 
 ## Limits
 
 - The descent rate (about 4.3 m/s) is set by DCS and is the same for every paratrooper.
 - `Unit:inAir()` returns `false` during the descent: use `onLanded` / `onGroupLanded`.
 - The module finds the engine functions by their exported names. A DCS update that changes them makes the module fail cleanly (error in `dcs.log`, no drop) until a new release.
-- In-game messages and log lines are in French.

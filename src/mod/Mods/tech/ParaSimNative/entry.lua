@@ -1,6 +1,6 @@
--- ParaSimNative : parachutage NATIF d'unitÃ©s d'infanterie DCS (woCar::initAirDropCar), sans porteur.
--- Mod indÃ©pendant de ParaSim : aucune arme, aucun modÃ¨le 3D (on utilise l'infanterie d'origine de DCS).
--- ComplÃ©ment obligatoire : Saved Games\<DCS>\Scripts\Hooks\ParaSimNative_hook.lua
+-- ParaSimNative: NATIVE paradrop of DCS infantry units (woCar::initAirDropCar), from an aircraft.
+-- No weapon, no 3D model, no unit definition added: DCS's own infantry and stock descent model are used.
+-- Required companion: Saved Games\<DCS>\Scripts\Hooks\ParaSimNative_hook.lua
 
 declare_plugin("ParaSimNative", {
     installed        = true,
@@ -11,7 +11,7 @@ declare_plugin("ParaSimNative", {
     dirName          = current_mod_path,
     shortName        = "ParaSimNative",
     displayName      = "ParaSimNative",
-    info             = _("Parachutage natif d'infanterie DCS, sans porteur."),
+    info             = _("Native paradrop of DCS infantry from an aircraft."),
 })
 
 plugin_done()

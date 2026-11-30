@@ -1,54 +1,54 @@
 --[[
-ParaSimNative 0.2 — EXEMPLE de script appelant (à adapter, ou à remplacer par CTLD qui a déjà son propre manifeste)
+ParaSimNative 0.2: EXAMPLE calling script (adapt it, or use CTLD, which already has its own troop manifest)
 
-Ce que fait ce script, à la manière de CTLD :
-  1. embarquement : un groupe d'infanterie au sol est mémorisé dans le manifeste d'un appareil, puis retiré du sol ;
-     un appareil peut transporter plusieurs groupes ;
-  2. largage d'UN groupe précis du manifeste, par ParaSimNative.dropGroup (écarts aléatoires à chaque sortie) ;
-  3. recomposition : une fois tout le groupe posé, les parachutistes sont remplacés par le groupe d'origine
-     (même nom, mêmes types, mêmes noms d'unités), chaque unité à SON point d'atterrissage ;
-     le groupe part ensuite vers la destination donnée au largage ;
-  4. contrôle : le groupe recomposé est comparé au groupe embarqué.
+What this script does, the CTLD way:
+  1. boarding: an infantry group on the ground is stored in an aircraft's manifest, then removed from the ground;
+     an aircraft can carry several groups;
+  2. drop of ONE specific group of the manifest, through ParaSimNative.dropGroup (random offsets at each jump);
+  3. regrouping: once the whole group is down, the paratroopers are replaced by the original group
+     (same name, same unit types, same unit names), each unit at ITS OWN landing point;
+     the group then moves to the destination given at drop time;
+  4. check: the regrouped group is compared with the boarded group.
 
-Utilisation (déclencheur DO SCRIPT, après le chargement de ce fichier) :
-  ParaSimExemple.embark('C-130 #1', 'Groupe_Para_1')
-  ParaSimExemple.dropFromManifest('C-130 #1', 'Groupe_Para_1', {
-      destination = { x = ..., z = ... },     -- ou destinationZone = 'Zone_Objectif'
-      speed = 5, action = 'Off Road',         -- facultatifs : km/h et type de déplacement
-      onRecomposed = function(groupName, ok, report) end,
+Usage (DO SCRIPT trigger, after this file has been loaded):
+  ParaSimExample.embark('C-130 #1', 'Para_Group_1')
+  ParaSimExample.dropFromManifest('C-130 #1', 'Para_Group_1', {
+      destination = { x = ..., z = ... },     -- or destinationZone = 'Objective_Zone'
+      speed = 5, action = 'Off Road',         -- optional: km/h and movement type
+      onRegrouped = function(groupName, ok, report) end,
   })
-Limite : l'API de mission de DCS ne donne pas la compétence (skill) d'une unité : elle est mémorisée à 'Average'.
+Limit: the DCS mission scripting API does not give a unit's skill: it is stored as 'Average'.
 ]]
 
-ParaSimExemple = ParaSimExemple or { manifest = {} }   -- manifest[appareil][nom du groupe] = description
+ParaSimExample = ParaSimExample or { manifest = {} }   -- manifest[aircraft][group name] = description
 
-local function msg(text, d) trigger.action.outText('[Exemple] ' .. text, d or 15) env.info('[ParaSimExemple] ' .. text) end
+local function msg(text, d) trigger.action.outText('[Example] ' .. text, d or 15) env.info('[ParaSimExample] ' .. text) end
 
--- 1) embarquement : mémorise le groupe dans le manifeste de l'appareil, puis le retire du sol
-function ParaSimExemple.embark(transporterName, groupName)
+-- 1) boarding: stores the group in the aircraft's manifest, then removes it from the ground
+function ParaSimExample.embark(transporterName, groupName)
   local g = Group.getByName(groupName)
-  if not g or not g:isExist() then return false, 'groupe introuvable : ' .. tostring(groupName) end
+  if not g or not g:isExist() then return false, 'group not found: ' .. tostring(groupName) end
   local desc = { groupName = groupName, countryId = nil, units = {} }
   for i, u in ipairs(g:getUnits()) do
     desc.countryId = desc.countryId or u:getCountry()
     desc.units[i] = { type = u:getTypeName(), name = u:getName(), skill = 'Average' }
   end
-  if #desc.units == 0 then return false, 'groupe vide' end
-  ParaSimExemple.manifest[transporterName] = ParaSimExemple.manifest[transporterName] or {}
-  ParaSimExemple.manifest[transporterName][groupName] = desc
+  if #desc.units == 0 then return false, 'empty group' end
+  ParaSimExample.manifest[transporterName] = ParaSimExample.manifest[transporterName] or {}
+  ParaSimExample.manifest[transporterName][groupName] = desc
   g:destroy()
-  msg(string.format('%s embarqué dans %s (%d unités)', groupName, transporterName, #desc.units))
+  msg(string.format('%s boarded %s (%d units)', groupName, transporterName, #desc.units))
   return true
 end
 
--- 3) recomposition : le groupe d'origine, chaque unité à son point d'atterrissage, route vers la destination
-local function recompose(desc, landed, dest, speedKmh, action)
+-- 3) regrouping: the original group, each unit at its landing point, route to the destination
+local function regroup(desc, landed, dest, speedKmh, action)
   local units, lead = {}, nil
   for i, u in ipairs(desc.units) do
     local info = landed[i]
     if info then
       local gp = Group.getByName(info.groupName)
-      if gp then gp:destroy() end                 -- retire le parachutiste
+      if gp then gp:destroy() end                 -- removes the paratrooper
       lead = lead or info.point
       local hdg = 0
       if dest then hdg = math.atan2(dest.z - info.point.z, dest.x - info.point.x) end
@@ -65,32 +65,32 @@ local function recompose(desc, landed, dest, speedKmh, action)
     { name = desc.groupName, task = 'Ground Nothing', route = { points = points }, units = units })
 end
 
--- 4) contrôle : le groupe recomposé correspond-il au groupe embarqué ?
-function ParaSimExemple.verify(desc)
+-- 4) check: does the regrouped group match the boarded group?
+function ParaSimExample.verify(desc)
   local g = Group.getByName(desc.groupName)
-  if not g then return false, 'groupe ' .. desc.groupName .. ' absent' end
+  if not g then return false, 'group ' .. desc.groupName .. ' missing' end
   local errors, byName = {}, {}
   for _, u in ipairs(g:getUnits()) do byName[u:getName()] = u end
   if #g:getUnits() ~= #desc.units then
-    errors[#errors + 1] = string.format('%d unités au lieu de %d', #g:getUnits(), #desc.units)
+    errors[#errors + 1] = string.format('%d units instead of %d', #g:getUnits(), #desc.units)
   end
   for _, d in ipairs(desc.units) do
     local u = byName[d.name]
-    if not u then errors[#errors + 1] = d.name .. ' absente'
-    elseif u:getTypeName() ~= d.type then errors[#errors + 1] = d.name .. ' : ' .. u:getTypeName() .. ' au lieu de ' .. d.type
-    elseif u:getCountry() ~= desc.countryId then errors[#errors + 1] = d.name .. ' : pays ' .. u:getCountry() end
+    if not u then errors[#errors + 1] = d.name .. ' missing'
+    elseif u:getTypeName() ~= d.type then errors[#errors + 1] = d.name .. ': ' .. u:getTypeName() .. ' instead of ' .. d.type
+    elseif u:getCountry() ~= desc.countryId then errors[#errors + 1] = d.name .. ': country ' .. u:getCountry() end
   end
-  if #errors == 0 then return true, string.format('groupe %s conforme (%d unités)', desc.groupName, #desc.units) end
-  return false, 'groupe ' .. desc.groupName .. ' NON conforme : ' .. table.concat(errors, ' ; ')
+  if #errors == 0 then return true, string.format('group %s matches (%d units)', desc.groupName, #desc.units) end
+  return false, 'group ' .. desc.groupName .. ' does NOT match: ' .. table.concat(errors, '; ')
 end
 
--- 2) largage d'un groupe précis du manifeste
-function ParaSimExemple.dropFromManifest(transporterName, groupName, opts)
+-- 2) drop of a specific group of the manifest
+function ParaSimExample.dropFromManifest(transporterName, groupName, opts)
   opts = opts or {}
-  if not (ParaSimNative and ParaSimNative.dropGroup) then return nil, 'mod ParaSimNative absent' end
-  local m = ParaSimExemple.manifest[transporterName]
+  if not (ParaSimNative and ParaSimNative.dropGroup) then return nil, 'ParaSimNative mod missing' end
+  local m = ParaSimExample.manifest[transporterName]
   local desc = m and m[groupName]
-  if not desc then return nil, groupName .. ' n\'est pas à bord de ' .. tostring(transporterName) end
+  if not desc then return nil, groupName .. ' is not on board ' .. tostring(transporterName) end
 
   local dest = opts.destination
   if not dest and opts.destinationZone then
@@ -101,15 +101,15 @@ function ParaSimExemple.dropFromManifest(transporterName, groupName, opts)
 
   local drop, err = ParaSimNative.dropGroup(transporterName, { countryId = desc.countryId, units = desc.units }, {
     onGroupLanded = function(landed, n)
-      local ok = recompose(desc, landed, dest, speedKmh, action)
-      local good, report = false, 'recomposition impossible'
-      if ok then good, report = ParaSimExemple.verify(desc) end
+      local ok = regroup(desc, landed, dest, speedKmh, action)
+      local good, report = false, 'regrouping failed'
+      if ok then good, report = ParaSimExample.verify(desc) end
       msg(report, 30)
-      if opts.onRecomposed then pcall(opts.onRecomposed, groupName, good, report) end
+      if opts.onRegrouped then pcall(opts.onRegrouped, groupName, good, report) end
     end,
   })
   if not drop then return nil, err end
-  m[groupName] = nil                              -- le groupe a quitté l'appareil
-  msg(string.format('largage de %s depuis %s (%d parachutistes)', groupName, transporterName, #desc.units))
+  m[groupName] = nil                              -- the group has left the aircraft
+  msg(string.format('dropping %s from %s (%d paratroopers)', groupName, transporterName, #desc.units))
   return drop
 end

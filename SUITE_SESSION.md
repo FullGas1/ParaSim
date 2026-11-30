@@ -53,7 +53,7 @@ Ce document permet de reprendre le travail sur un autre PC, avec Claude ou sans 
 > - Configuration DCS de ce PC : APIX retiré (hook et mod à la Corbeille) ; installés : ParaSimNative V2 et le pont de dev.
 >
 > **Sources, paquet et CI** (30/11/2026) : le dépôt ne publie que les sources ; la DLL et le zip sont construits par la CI.
-> - `src/native/paranative.cpp` : module natif ; `src/mod/` : arborescence à installer (sans la DLL) ; `src/missions/` : script de démo et mission modèle ; `examples/` : exemple de script appelant ; `dist/README.md` : README anglais livré dans le paquet ; `docs/ParaSimNative_V2_fr.md` : documentation en français.
+> - `src/native/paranative.cpp` : module natif ; `src/mod/` : arborescence à installer (sans la DLL) ; `src/missions/` : script de démo et mission modèle ; `examples/` : exemple de script appelant ; `dist/README.md` et `dist/README_fr.md` : README anglais et français livrés dans le paquet. Tous les livrables sont en anglais (code, messages, commits) ; seule la documentation livrée existe aussi en français.
 > - `tools/package.ps1 [-Label rc.N]` construit `build/ParaSimNative-<version>[-label].zip`. La version est lue dans `ParaSimNative.lua` (`ParaSimNative.version`). En local, une reconstruction immédiate peut échouer quelques dizaines de secondes, le temps que Windows relâche le zip précédent.
 > - `tools/check_no_decompilation.ps1` refuse tout fichier suivi contenant des traces de décompilation.
 > - `.github/workflows/build.yml` :

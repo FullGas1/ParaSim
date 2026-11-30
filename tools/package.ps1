@@ -2,7 +2,7 @@
 #   1. compiles src/native/paranative.cpp into paranative.dll (MSVC x64, /MD);
 #   2. assembles the tree to copy into "Saved Games\DCS...\" (Mods\tech\ParaSimNative, Scripts\Hooks);
 #   3. injects src/missions/ParaSimNative_demo.lua into the demo mission;
-#   4. adds Examples\ and README.md, then zips everything.
+#   4. adds Examples\ and the README files (English and French), then zips everything.
 # Usage: powershell -ExecutionPolicy Bypass -File tools\package.ps1 [-Label rc.12] [-OutDir build]
 # The product version is read from src/mod/Mods/tech/ParaSimNative/Scripts/ParaSimNative.lua.
 param(
@@ -77,6 +77,7 @@ $examples = Join-Path $stage 'Examples'
 New-Item -ItemType Directory -Force $examples | Out-Null
 Copy-Item (Join-Path $root 'examples/*') $examples
 Copy-Item (Join-Path $root 'dist/README.md') (Join-Path $stage 'README.md')
+Copy-Item (Join-Path $root 'dist/README_fr.md') (Join-Path $stage 'README_fr.md')
 
 $zipPath = Join-Path $out "$name.zip"
 Remove-WithRetry $zipPath

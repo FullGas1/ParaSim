@@ -59,7 +59,7 @@ coalition.addGroup(country.id.USA, Group.Category.AIRPLANE, { name = 'T14_C130',
               heading = h, skill = 'High', payload = { pylons = {}, fuel = 5000, flare = 0, chaff = 0, gun = 0 } } } })
 
 -- 3) embarquement (manifeste de l'appareil)
-local okE, errE = ParaSimExemple.embark('T14_C130_1', 'Groupe_Para_1')
+local okE, errE = ParaSimExample.embark('T14_C130_1', 'Groupe_Para_1')
 out[#out + 1] = 'embarquement : ' .. tostring(okE) .. ' ' .. tostring(errE or '')
 
 -- 4) largage à l'approche du milieu de la piste, destination 800 m au nord-est
@@ -70,10 +70,10 @@ timer.scheduleFunction(function(_, t)
   if not u then _G.PARASIM_T14.state = 'C-130 disparu' return nil end
   local p = u:getPoint()
   if (p.x - cx) * dx + (p.z - cz) * dz > -300 then
-    local d, err = ParaSimExemple.dropFromManifest('T14_C130_1', 'Groupe_Para_1', {
+    local d, err = ParaSimExample.dropFromManifest('T14_C130_1', 'Groupe_Para_1', {
       destination = dest,
-      onRecomposed = function(name, ok, report)
-        _G.PARASIM_T14 = { state = 'recomposé', ok = ok, report = report }
+      onRegrouped = function(name, ok, report)
+        _G.PARASIM_T14 = { state = 'recompose', ok = ok, report = report }
       end,
     })
     _G.PARASIM_T14.state = d and 'largage en cours' or ('largage refusé : ' .. tostring(err))
