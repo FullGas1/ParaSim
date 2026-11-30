@@ -1,3 +1,0 @@
-- [Toujours en français — IMPÉRATIF](langue-francais.md) — tout texte visible (messages, wrap_up, boutons, questions) en français, sans exception
-- [Pas de MIST](pas-de-mist.md) — missions de test et mod para sans MIST, API native seulement
-- [Tests au-dessus de Batumi](zone-test-batumi.md) — tout parachutage de test se fait au-dessus de Batumi (Caucase)

@@ -1,8 +1,0 @@
-﻿api_key: <A_RENSEIGNER>
-default_timeout: 10.0
-http_host: 127.0.0.1
-http_port: 8080
-stale_threshold: 15.0
-tcp_host: 127.0.0.1
-tcp_port: 7777
-tokens_file: dcs-tokens.yaml

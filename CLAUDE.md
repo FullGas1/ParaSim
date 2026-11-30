@@ -1,21 +1,21 @@
-# Consignes pour Claude — projet ParamSim (parachutistes DCS World)
+# Instructions for Claude — ParaSim project (DCS World paratroopers)
 
-## Consignes permanentes de l'utilisateur (impératives)
+## Standing user instructions (mandatory)
 
-- **Toujours répondre en français**, sans exception : messages, récapitulatifs, boutons, questions.
-- **Livrables en anglais** : code, commentaires, messages en jeu et dans `dcs.log`, menus, noms visibles dans les missions, scripts de construction, CI, et **titres et messages de commit**. Seule la documentation livrée est en **anglais et en français** (`dist/README.md` et `dist/README_fr.md`).
-- **Pas de MIST** : missions de test et mods utilisent uniquement l'API native de DCS.
-- **Tous les parachutages de test se font au-dessus de Batumi** (carte Caucase).
-- **Pas de porteur** (ni IA ni joueur) : le largage se fait sans appareil.
-- Le soldat au sol après l'atterrissage est géré par le script appelant (CTLD le fait déjà), pas par le mod.
-- **CTLD** : tout développement passe par le workflow grill → PRD → issue, et on échange avec l'utilisateur **avant** tout travail sur CTLD.
-- Les outils de dev (hook `ParaSimDev_bridge.lua`, mod ParaSim) restent installés tant que l'utilisateur ne demande pas de les retirer.
+- **Always talk to the user in French**, without exception: messages, summaries, buttons, questions.
+- **Deliverables in English**: code, comments, in-game and `dcs.log` messages, menus, names visible in missions, build scripts, CI, and **commit titles and messages**. Only the shipped documentation is in **English and French** (`README.md` / `README_fr.md`, `dist/README.md` / `dist/README_fr.md`).
+- **Only the product is on the remote**: source code, examples, shipped docs, build tools, CI, and these two working files. Research material (tests, trial DLLs, report, notes) stays local, outside the repository: `C:\Users\Moi\tools\parasim_recherche\`.
+- **Decompilation output is never committed or pushed** (see the global CLAUDE.md); `tools/check_no_decompilation.ps1` and the CI enforce it.
+- **No MIST**: test missions and mods use the native DCS API only.
+- **All test drops happen over Batumi** (Caucasus map).
+- **Carrier**: the engine drop itself has no carrier (`carrierId = 0`). Since 2026-11-30, the shipped API always drops from an aircraft (AI or player), which only provides position, heading and speed. Drops without an aircraft (virtual aircraft) exist only in the local test tools.
+- What happens to the soldiers on the ground after landing is up to the calling script (CTLD already does it), not the mod.
+- **CTLD**: any CTLD work goes through the grill → PRD → issue workflow, and is discussed with the user **before** starting.
+- Dev tools stay installed in DCS until the user asks to remove them: `Scripts\Hooks\DcsBridge_hook.lua` and `Scripts\dcs-bridge.lua` (dcs-bridge).
 
-## Pour reprendre
+## To resume
 
-Lire dans l'ordre :
-1. `SUITE_SESSION.md` : état, décisions, prochaines étapes ;
-2. la méthode d'analyse, en local hors dépôt : `C:\Users\Moi\tools\analyse\` ;
-3. `docs/ADAPTATIONS_AUTRE_PC.md` : chemins à adapter sur ce PC.
-
-Le rapport technique complet est dans `rapport_parachutiste_DCS.md`.
+Read, in order:
+1. `SUITE_SESSION.md`: state, decisions, next steps;
+2. `README.md`: repository layout, build, CI and releases;
+3. if needed, the local research material: `C:\Users\Moi\tools\parasim_recherche\` (full technical report, tests, previous session notes) and the analysis method `C:\Users\Moi\tools\analyse\`.
