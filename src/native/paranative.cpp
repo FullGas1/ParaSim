@@ -1,18 +1,18 @@
-// paranative — module Lua 5.1 natif pour DCS World : largage natif d'une UNITÉ AU SOL (woCar)
-// sous parachute, sans porteur, via le mécanisme interne du moteur :
-//   void woCar::initAirDropCar(unsigned int idPorteur, const wPosition3<float>& pos, const osg::Vec3f& vit)
-// (Transport.dll, public ; woCar::procStartParachuting l'appelle avec idPorteur = 0).
-// À l'atterrissage, le moteur appelle woCar::procCompliteParachuting : l'unité redevient une unité au sol.
+// paranative: native Lua 5.1 module for DCS World: native paradrop of a GROUND UNIT (woCar)
+// under a parachute, without a carrier, through the engine's own mechanism:
+//   void woCar::initAirDropCar(unsigned int carrierId, const wPosition3<float>& pos, const osg::Vec3f& vel)
+// (Transport.dll, exported; the engine itself calls it with carrierId = 0).
+// On landing, the engine turns the paratrooper back into a normal ground unit.
 //
-// Recherche de l'objet moteur à partir de l'ID Lua (unit.id_) :
+// Engine object lookup from the Lua object id (Unit:getObjectID()):
 //   RegisterManager::instance (edObjects.dll) -> vfunc[+0x10](id) -> Registered* -> vfunc[+0x38]() -> MovingObject*
-// Sécurité : on n'appelle initAirDropCar que si la 1re vtable de l'objet est ??_7woCar@@6BviObject@@@.
+// Safety: initAirDropCar is only called when the object's first vtable is ??_7woCar@@6BviObject@@@.
 //
 // Lua :
 //   local pn = require('paranative')
-//   pn.probe(unitId)                          -> true|false, message (aucun effet)
+//   pn.probe(unitId)                          -> true|false, message (no side effect)
 //   pn.airdrop(unitId, x,y,z, vx,vy,vz)       -> true|false, message
-// wPosition3<float> : 4 lignes de 16 octets (axe x, axe y, axe z, position en +0x30).
+// wPosition3<float>: 4 rows of 16 bytes (x axis, y axis, z axis, position at +0x30).
 
 #include <windows.h>
 #include <cstdint>
@@ -41,9 +41,9 @@ static bool load_lua_api() {
 #pragma pack(push, 1)
 struct Vec3f { float x, y, z; };
 struct WPos3f {             // wPosition3<float>
-    float ax[4];            // 0x00 axe x
-    float ay[4];            // 0x10 axe y
-    float az[4];            // 0x20 axe z
+    float ax[4];            // 0x00 x axis
+    float ay[4];            // 0x10 y axis
+    float az[4];            // 0x20 z axis
     float p[4];             // 0x30 position
 };
 #pragma pack(pop)
@@ -53,24 +53,24 @@ typedef void* (*vfunc_lookup_t)(void* self, unsigned int id);   // RegisterManag
 typedef void* (*vfunc_getmo_t)(void* self);                     // Registered vfunc +0x38
 typedef void  (*initAirDropCar_t)(void* car, unsigned int carrierId, const WPos3f& pos, const Vec3f& vel);
 
-static void** p_regmgr = nullptr;            // adresse de la variable statique RegisterManager::instance
+static void** p_regmgr = nullptr;            // address of the static RegisterManager::instance
 static void*  p_vt_woCar = nullptr;          // ??_7woCar@@6BviObject@@@
 static initAirDropCar_t p_airdrop = nullptr;
 
 static const char* resolve() {
     HMODULE eo = GetModuleHandleA("edObjects.dll"), tr = GetModuleHandleA("Transport.dll");
-    if (!eo) return "edObjects.dll non chargé";
-    if (!tr) return "Transport.dll non chargé";
+    if (!eo) return "edObjects.dll not loaded";
+    if (!tr) return "Transport.dll not loaded";
     p_regmgr = (void**)GetProcAddress(eo, "?instance@RegisterManager@@2PEAV1@EA");
     p_vt_woCar = (void*)GetProcAddress(tr, "??_7woCar@@6BviObject@@@");
     p_airdrop = (initAirDropCar_t)GetProcAddress(tr, "?initAirDropCar@woCar@@QEAAXIAEBV?$wPosition3@M@@AEBVVec3f@osg@@@Z");
-    if (!p_regmgr) return "symbole RegisterManager::instance introuvable";
-    if (!p_vt_woCar) return "vtable woCar introuvable";
-    if (!p_airdrop) return "symbole woCar::initAirDropCar introuvable";
+    if (!p_regmgr) return "symbol RegisterManager::instance not found";
+    if (!p_vt_woCar) return "woCar vtable not found";
+    if (!p_airdrop) return "symbol woCar::initAirDropCar not found";
     return nullptr;
 }
 
-// recherche protégée : id -> MovingObject*, et lecture de sa 1re vtable
+// guarded lookup: id -> MovingObject*, then read its first vtable
 static DWORD safe_find(unsigned int id, void** outMo, void** outVt) {
     __try {
         void* rm = *p_regmgr;
@@ -98,10 +98,10 @@ static int l_probe(lua_State* L) {
     if (const char* e = resolve()) return fail(L, e);
     void* mo = nullptr; void* vt = nullptr;
     char msg[256];
-    if (DWORD c = safe_find(id, &mo, &vt)) { snprintf(msg, sizeof msg, "recherche id=%u : exception 0x%08lX", id, c); return fail(L, msg); }
-    if (!mo) { snprintf(msg, sizeof msg, "id=%u : objet introuvable", id); return fail(L, msg); }
+    if (DWORD c = safe_find(id, &mo, &vt)) { snprintf(msg, sizeof msg, "lookup id=%u: exception 0x%08lX", id, c); return fail(L, msg); }
+    if (!mo) { snprintf(msg, sizeof msg, "id=%u: object not found", id); return fail(L, msg); }
     bool isCar = (vt == p_vt_woCar);
-    snprintf(msg, sizeof msg, "id=%u objet @%p vtable @%p (woCar attendu @%p) -> %s", id, mo, vt, p_vt_woCar, isCar ? "woCar" : "PAS un woCar");
+    snprintf(msg, sizeof msg, "id=%u object @%p vtable @%p (woCar expected @%p) -> %s", id, mo, vt, p_vt_woCar, isCar ? "woCar" : "NOT a woCar");
     p_lua_pushboolean(L, isCar); p_lua_pushstring(L, msg);
     return 2;
 }
@@ -113,26 +113,26 @@ static int l_airdrop(lua_State* L) {
     if (const char* e = resolve()) return fail(L, e);
     void* mo = nullptr; void* vt = nullptr;
     char msg[256];
-    if (DWORD c = safe_find(id, &mo, &vt)) { snprintf(msg, sizeof msg, "recherche id=%u : exception 0x%08lX", id, c); return fail(L, msg); }
-    if (!mo) { snprintf(msg, sizeof msg, "id=%u : objet introuvable", id); return fail(L, msg); }
-    if (vt != p_vt_woCar) { snprintf(msg, sizeof msg, "id=%u n'est pas une unité au sol woCar (vtable @%p)", id, vt); return fail(L, msg); }
+    if (DWORD c = safe_find(id, &mo, &vt)) { snprintf(msg, sizeof msg, "lookup id=%u: exception 0x%08lX", id, c); return fail(L, msg); }
+    if (!mo) { snprintf(msg, sizeof msg, "id=%u: object not found", id); return fail(L, msg); }
+    if (vt != p_vt_woCar) { snprintf(msg, sizeof msg, "id=%u is not a woCar ground unit (vtable @%p)", id, vt); return fail(L, msg); }
 
     WPos3f pos; memset(&pos, 0, sizeof pos);
     double h = sqrt(vx * vx + vz * vz);
     float fx = (float)(h > 0.01 ? vx / h : 1.0), fz = (float)(h > 0.01 ? vz / h : 0.0);
-    pos.ax[0] = fx;  pos.ax[2] = fz;            // axe x = cap de la vitesse horizontale
-    pos.ay[1] = 1.0f;                           // axe y = vertical
-    pos.az[0] = -fz; pos.az[2] = fx;            // axe z = x ^ y
+    pos.ax[0] = fx;  pos.ax[2] = fz;            // x axis = heading of the horizontal speed
+    pos.ay[1] = 1.0f;                           // y axis = up
+    pos.az[0] = -fz; pos.az[2] = fx;            // z axis = x ^ y
     pos.p[0] = (float)x; pos.p[1] = (float)y; pos.p[2] = (float)z;
     Vec3f vel = { (float)vx, (float)vy, (float)vz };
 
-    if (DWORD c = safe_airdrop(mo, &pos, &vel)) { snprintf(msg, sizeof msg, "initAirDropCar : exception 0x%08lX", c); return fail(L, msg); }
+    if (DWORD c = safe_airdrop(mo, &pos, &vel)) { snprintf(msg, sizeof msg, "initAirDropCar: exception 0x%08lX", c); return fail(L, msg); }
     snprintf(msg, sizeof msg, "initAirDropCar OK id=%u", id);
     p_lua_pushboolean(L, 1); p_lua_pushstring(L, msg);
     return 2;
 }
 
-static int l_version(lua_State* L) { p_lua_pushstring(L, "paranative 0.1 (2026-11-27, woCar::initAirDropCar)"); return 1; }
+static int l_version(lua_State* L) { p_lua_pushstring(L, "paranative 0.2 (woCar::initAirDropCar)"); return 1; }
 
 static const luaL_Reg funcs[] = { { "probe", l_probe }, { "airdrop", l_airdrop }, { "version", l_version }, { nullptr, nullptr } };
 

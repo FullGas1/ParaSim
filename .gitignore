@@ -4,6 +4,9 @@
 __pycache__/
 dcs-serve.yaml
 
-# sorties d'analyse locales
+# package built by tools/package.ps1 (and by the CI)
+build/
+
+# local analysis output
 re_out/
 *.c

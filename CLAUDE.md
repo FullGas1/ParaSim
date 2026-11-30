@@ -3,6 +3,7 @@
 ## Consignes permanentes de l'utilisateur (impératives)
 
 - **Toujours répondre en français**, sans exception : messages, récapitulatifs, boutons, questions.
+- **Livrables en anglais** : code, commentaires, messages en jeu et dans `dcs.log`, menus, noms visibles dans les missions, scripts de construction, CI, et **titres et messages de commit**. Seule la documentation livrée est en **anglais et en français** (`dist/README.md` et `dist/README_fr.md`).
 - **Pas de MIST** : missions de test et mods utilisent uniquement l'API native de DCS.
 - **Tous les parachutages de test se font au-dessus de Batumi** (carte Caucase).
 - **Pas de porteur** (ni IA ni joueur) : le largage se fait sans appareil.
