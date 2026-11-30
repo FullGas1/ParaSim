@@ -1,5 +1,9 @@
-﻿*.obj
+*.obj
 *.exp
 *.lib
 __pycache__/
 dcs-serve.yaml
+
+# sorties d'analyse locales
+re_out/
+*.c
