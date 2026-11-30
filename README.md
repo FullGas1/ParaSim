@@ -27,3 +27,9 @@ Pour installer le tout sur un autre PC, suivez **[docs/ADAPTATIONS_AUTRE_PC.md](
 - `memoire_claude/` : consignes permanentes retenues par Claude (français, pas de MIST, tests au-dessus de Batumi).
 
 Dépôt **privé**, qui sert uniquement à transférer le travail d'un PC à l'autre.
+
+## Non inclus
+
+- Les outils d'analyse du moteur, leurs résultats et les transcriptions de session : en local, hors dépôt.
+- Les exécutables de dcs-bridge : à retélécharger.
+- La clé API de dcs-bridge.
