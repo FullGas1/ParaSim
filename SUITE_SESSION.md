@@ -88,3 +88,44 @@ Ce document permet de reprendre le travail sur un autre PC, avec Claude ou sans 
 
    Les chemins `C:\Users\aling\...` codés dans les scripts sont à adapter.
 4. **Analyse du moteur** (facultatif) : outils et méthode en local, hors dépôt.
+
+## 6. Points techniques clés (aide-mémoire)
+
+- **Environnements Lua** :
+  - mission : sanitisé ;
+  - « gui » : `require` disponible, joignable par `net.dostring_in('gui', code)` ;
+  - les hooks tournent dans un état isolé, distinct de « gui ».
+- **`WeaponSpawnData`** :
+  - +0x00 flags ; +0x08 lanceur ; +0x10 ID imposé ;
+  - +0x28 `wPosition3<double>`, position en +0x88 ;
+  - +0xA8 vitesse (3 float).
+  - Nom attendu : `weapons.bombs.<nom>`.
+- **`woCar::initAirDropCar(uint carrierId, const wPosition3<float>&, const Vec3f&)`** (Transport.dll), appelé avec `carrierId = 0`. `wPosition3<float>` fait 0x40 octets, position en +0x30. L'objet se trouve par `RegisterManager::instance` (edObjects.dll), puis vfunc +0x10(id), puis +0x38.
+- **Types d'infanterie largables** (`visual.parachute`) :
+  - Soldier M4, JTAC, Paratrooper RPG-16 : 19 ;
+  - Infantry AK (et ver2/ver3), Paratrooper AKS-74 : 11 ;
+  - soldier_wwii_us : 261.
+- **Particularités** :
+  - `Unit:inAir()` renvoie `false` pendant la descente native : utiliser `onLanded` ;
+  - le menu F10 n'existe que pour un joueur aux commandes d'un appareil ;
+  - `net.load_mission` ne fonctionne pas en solo.
+
+Le détail complet se trouve dans `rapport_parachutiste_DCS.md`.
+
+## 7. Fichiers créés
+
+| Chemin | Rôle |
+|---|---|
+| `rapport_parachutiste_DCS.md` | Rapport technique complet |
+| `ParaSimNative_V1/Mods/tech/ParaSimNative/entry.lua` | Déclaration du plugin (0.1.0) |
+| `ParaSimNative_V1/Mods/tech/ParaSimNative/bin/paranative.dll` | DLL : `probe`, `airdrop` → `woCar::initAirDropCar` |
+| `ParaSimNative_V1/Mods/tech/ParaSimNative/Scripts/ParaSimNative.lua` | API mission `ParaSimNative.drop(type, pays, point, vitesse, {onLanded})` |
+| `ParaSimNative_V1/Scripts/Hooks/ParaSimNative_hook.lua` | Charge la DLL dans « gui » et injecte l'API dans la mission |
+| `ParaSimNative_V1/Missions/ParaSimNative_Test.miz`, `ParaSimNative_demo.lua` | Mission de test (Batumi) et script de démonstration avec le menu F10 |
+| `ParaSim_V1/Mods/tech/ParaSim/...` | Mod ParaSim : `entry.lua`, `Database/para_weapons.lua` (`PARA_T10`), `Scripts/ParaSim.lua` (API 0.3.0), `bin/paraspawn.dll`, modèle et textures `PARA_T10` |
+| `ParaSim_V1/Scripts/Hooks/ParaSim_hook.lua` | Hook de ParaSim |
+| `sources/native/paraspawn.cpp`, `sources/native_woCar/paranative.cpp`, `build.bat` | Sources des DLL |
+| `sources/build_native_test_mission.py` | Générateur de la mission de test (`trig` et `trigrules`) |
+| `outils/parasim_dev/tests/t01…t11*.lua` | Scripts de test exécutés via dcs-bridge |
+| `outils/parasim_dev/native_visual/`, `native_freefall/` | DLL expérimentales (pistes abandonnées) |
+| `outils/hooks_dev/ParaSimDev_bridge.lua` | Pont dcs-bridge ↔ mission (mode sanitisé) |
