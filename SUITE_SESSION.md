@@ -27,7 +27,7 @@ This file lets work resume on another PC, with or without Claude. With Claude: o
 
 - 2026-11-29: multiplayer, a client without the mod sees the paratroopers (stock pilot model).
 - 2026-11-30, target configuration without APIX: 3 AI aircraft (C-130, An-26B, C-130) dropped 3 × 10 paratroopers; a mixed group (4 Soldier M4, 2 Soldier M249, 1 JTAC, 2 × 2B11 mortar) dropped from an AI C-130 was regrouped at its landing points with a destination and checked as matching; F-15 pilot model confirmed.
-- **Not yet tested in game**: the English translation of the deliverables (2026-11-30, paranative 0.2 version string, English menus and messages, renamed `Observer` groups).
+- 2026-11-30, English build (local package `ParaSimNative-0.2.0-local.zip`, DCS 2.9.32.30490, second PC): `dcs.log` shows `native module (gui state): true OK paranative 0.2 (woCar::initAirDropCar)` and `mission API loaded, version 0.2.0`; `ParaSimNative_Test.miz` dropped 3 × 10 paratroopers (blue C-130, red An-26B, neutral C-130) over runway 31 at Batumi, all 30 landed (checked through dcs-bridge); F-15 pilot model confirmed; in-game messages in English (demo loaded, inbound, drop, group on the ground); English F10 menus ("ParaSimNative" and "ParaSimNative - my aircraft" in the TF-51D `Observer` groups); no ParaSimNative error in the log. The English translation of the deliverables is validated.
 
 ## 3. Decisions
 
@@ -39,10 +39,9 @@ This file lets work resume on another PC, with or without Claude. With Claude: o
 
 ## 4. Next steps
 
-1. Test the English build in game: install the latest `rc` package (or `tools\package.ps1` output), run `ParaSimNative_Test.miz`, check menus, messages and `dcs.log` lines.
-2. Publish the first versioned release `v0.2.0` (Actions > build > Run workflow, `release` ticked) once tested.
-3. Optional: choose the infantry type per country (beyond the coalition default).
-4. CTLD integration: only after discussing it with the user, through grill → PRD → issue.
+1. Publish the first versioned release `v0.2.0` (Actions > build > Run workflow, `release` ticked): the English build was tested in game on 2026-11-30.
+2. Optional: choose the infantry type per country (beyond the coalition default).
+3. CTLD integration: only after discussing it with the user, through grill → PRD → issue.
 
 ## 5. Setup on a new PC
 
