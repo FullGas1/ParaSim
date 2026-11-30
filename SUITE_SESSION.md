@@ -39,6 +39,28 @@ Ce document permet de reprendre le travail sur un autre PC, avec Claude ou sans 
 
 ## 4. Prochaines étapes possibles
 
+> **Décision du 30/11/2026** : le largage de parachutistes se limite à une version **native DCS, sans APIX** :
+> ParaSimNative V2 (sources dans `src/`, voir la section CI ci-dessous), qui utilise uniquement `woCar::initAirDropCar`, le modèle d'origine du pilote F-15
+> (types `Soldier M4`, `JTAC`, `Paratrooper RPG-16`) et aucun modèle ajouté.
+> - L'API distribuée est `ParaSimNative.dropGroup(appareil, troupes, opts)`. Le largage part toujours d'un appareil, IA ou joueur ; les écarts aléatoires sont appliqués à chaque sortie.
+> - Le stick à appareil virtuel ne sert qu'aux tests (`outils/parasim_dev/tests/t13_stick_realiste.lua`) et n'est pas distribué.
+> - Test du 30/11/2026 (mission en cours, DLL chargée depuis le dépôt) : 3 appareils IA (C-130, An-26B, C-130) ont largué 3 × 10 parachutistes au-dessus de Batumi, sans erreur. Le rendu visuel reste à confirmer par l'utilisateur.
+> - Les pistes de modèle personnalisé (ParaSimMod, `SetModelByName`) et l'intégration à APIX ci-dessous sont mises de côté.
+> - **Option B retenue** : l'embarquement (manifeste multi-groupes), la recomposition et la vérification restent dans le script appelant. Voir l'exemple `examples/ParaSimNative_example_group.lua`.
+>   - ParaSimNative fournit le porteur de voile pour les types non largables (`Soldier M249`, `2B11 mortar` : valeur `visual.parachute` nulle) et `onGroupLanded(landed, n)`, qui donne le point d'atterrissage de chaque unité.
+>   - Test T14 validé le 30/11/2026, configuration cible sans APIX : 4 M4, 2 M249, 1 JTAC et 2 mortiers largués d'un C-130 IA, recomposés à leurs points d'atterrissage avec une destination, groupe conforme, visuel du pilote F-15 confirmé.
+> - La vitesse de descente (environ 4,3 m/s) est fixée par le moteur, et aucune fonction exportée ne permet de la varier.
+> - Configuration DCS de ce PC : APIX retiré (hook et mod à la Corbeille) ; installés : ParaSimNative V2 et le pont de dev.
+>
+> **Sources, paquet et CI** (30/11/2026) : le dépôt ne publie que les sources ; la DLL et le zip sont construits par la CI.
+> - `src/native/paranative.cpp` : module natif ; `src/mod/` : arborescence à installer (sans la DLL) ; `src/missions/` : script de démo et mission modèle ; `examples/` : exemple de script appelant ; `dist/README.md` : README anglais livré dans le paquet ; `docs/ParaSimNative_V2_fr.md` : documentation en français.
+> - `tools/package.ps1 [-Label rc.N]` construit `build/ParaSimNative-<version>[-label].zip`. La version est lue dans `ParaSimNative.lua` (`ParaSimNative.version`). En local, une reconstruction immédiate peut échouer quelques dizaines de secondes, le temps que Windows relâche le zip précédent.
+> - `tools/check_no_decompilation.ps1` refuse tout fichier suivi contenant des traces de décompilation.
+> - `.github/workflows/build.yml` :
+>   - chaque push ou pull request : contrôle, compilation, paquet en artefact ;
+>   - push sur `main` : pré-release mobile `rc` remplacée ;
+>   - lancement manuel (« Run workflow », case `release`) : release `v<version>`, refusée si elle existe déjà (augmenter d'abord `ParaSimNative.version`).
+
 1. ~~Test multijoueur de ParaSimNative~~ : fait le 29/11/2026, le joueur voit les parachutistes. ParaSimNative est la **solution de niveau 1** (il requiert APIX, `FullGas1/DCS-API-Extension`).
 2. **Visuel « infanterie sous voile »**, livré avec APIX, qui serait alors à installer aussi chez les clients :
    - H1 : modifier `visual.parachute` en Lua dans `db.Units.Cars` (état « gui »), en cours de mission → ❌ **échec** le 29/11/2026. Un JTAC jamais largué, passé de 19 à 261, et un Soldier M4 déjà largué, passé de 19 à 261, descendent tous deux en pilote F-15. Le moteur ne relit pas la base Lua. (Le test « RPG-16 » n'a pas pu être lu : la capture montrait le témoin.)

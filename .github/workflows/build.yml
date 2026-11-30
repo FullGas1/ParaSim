@@ -1,0 +1,77 @@
+# ParaSimNative: build and release
+# - every push / pull request: check, build paranative.dll, package, upload the zip as a build artifact;
+# - every push to main: also refresh the rolling pre-release "rc" (release candidate, one tag moved each time);
+# - manual run (Actions > build > Run workflow, "release" ticked): publish the versioned release v<version>,
+#   the version being read from src/mod/Mods/tech/ParaSimNative/Scripts/ParaSimNative.lua.
+name: build
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Publish the versioned release v<version> (version from ParaSimNative.lua)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that no decompilation output is tracked
+        shell: pwsh
+        run: ./tools/check_no_decompilation.ps1
+
+      - name: Set up MSVC (x64)
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Build the package
+        id: pkg
+        shell: pwsh
+        run: |
+          $label = ''
+          if ('${{ github.event_name }}' -ne 'workflow_dispatch' -or '${{ inputs.release }}' -ne 'true') {
+            $label = 'rc.${{ github.run_number }}'
+          }
+          ./tools/package.ps1 -Label $label
+
+      - name: Upload the package as a build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pkg.outputs.name }}
+          path: ${{ steps.pkg.outputs.zip }}
+
+      - name: Refresh the rolling release candidate (push to main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete rc --cleanup-tag --yes 2>$null
+          $global:LASTEXITCODE = 0
+          $sha = '${{ github.sha }}'.Substring(0, 7)
+          gh release create rc '${{ steps.pkg.outputs.zip }}' --prerelease --target '${{ github.sha }}' `
+            --title "Release candidate ${{ steps.pkg.outputs.version }} (main @ $sha)" `
+            --notes "Automatic build of the latest commit on main ($sha, run ${{ github.run_number }}). Not a tested release: use the latest v* release for normal use. See README.md in the zip for installation."
+
+      - name: Publish the versioned release (manual run)
+        if: github.event_name == 'workflow_dispatch' && inputs.release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = 'v${{ steps.pkg.outputs.version }}'
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) { Write-Error "release $tag already exists: bump ParaSimNative.version first"; exit 1 }
+          $global:LASTEXITCODE = 0
+          gh release create $tag '${{ steps.pkg.outputs.zip }}' --target '${{ github.sha }}' `
+            --title "ParaSimNative ${{ steps.pkg.outputs.version }}" --generate-notes
