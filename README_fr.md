@@ -1,3 +1,8 @@
+> **⚠️ ParaSimNative a déménagé.** Ce dépôt est archivé et ne recevra plus de versions.
+> Le mod est maintenant entretenu dans l'atelier du mainteneur et publié, avec ses étapes d'installation, son dernier
+> téléchargement et son contrat d'intégration, sur sa propre page : **<https://github.com/FullGas1/DCS-mods/tree/main/ParaSimNative>**.
+> Les anciennes versions restent consultables ici.
+
 # ParaSim — parachutage natif pour DCS World
 
 *English version: [README.md](README.md).*

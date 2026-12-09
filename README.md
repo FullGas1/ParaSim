@@ -1,3 +1,8 @@
+> **⚠️ ParaSimNative has moved.** This repository is archived and receives no more versions.
+> The mod is now maintained in the maintainer's workshop and published, with its installation steps, its latest download
+> and its integration contract, on its own page: **<https://github.com/FullGas1/DCS-mods/tree/main/ParaSimNative>**.
+> Older releases stay readable here.
+
 # ParaSim — native paratrooper drops for DCS World
 
 *Version française : [README_fr.md](README_fr.md).*
